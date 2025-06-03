@@ -129,15 +129,13 @@ fn precompute_entropy() -> HashMap<String, f32> {
     fs::File::open("./wordle.list")
         .unwrap()
         .bytes()
-        .for_each(|c| {
-            let c = c.unwrap();
-            if c != b'\n' {
-                letter_count.insert(
-                    c as char,
-                    letter_count.get(&(c as char)).expect(
-                        ("Got none on ".to_owned() + std::str::from_utf8(&[c]).unwrap()).as_str(), // TODO: Change to a format!()
-                    ) + 1,
-                );
+        .for_each(|b| {
+            if let Ok(c) = b {
+                if c != b'\n' {
+                    if let Some(value) = letter_count.get_mut(&std::char::from_u32(c as u32).unwrap()) {
+                        *value += 1;
+                    }
+                }
             }
         });
 
