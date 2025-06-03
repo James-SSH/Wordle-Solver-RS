@@ -125,10 +125,7 @@ fn get_word_info() -> Vec<WordleLetter> {
 }
 
 fn precompute_entropy() -> HashMap<String, f32> {
-    let mut letter_count: HashMap<char, u32> = HashMap::with_capacity(26);
-    for charpoint in 'a'..='z' {
-        letter_count.insert(charpoint, 0);
-    }
+    let mut letter_count: HashMap<char, u32> = ('a'..'{').map(|c| (c, 0u32)).collect();
     fs::File::open("./wordle.list")
         .unwrap()
         .bytes()
