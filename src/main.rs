@@ -27,7 +27,7 @@ fn main() {
     let mut nullified = String::from("[]"); 
     let mut found = false;
 
-    while !found { // TODO: Change to a loop
+    loop { // TODO: Change to a loop
         let info = get_word_info();
         for idx in 0..info.len() {
             match info.get(idx) {
@@ -82,7 +82,7 @@ fn main() {
             drop(display_clone);
         } else {
             println!("FOUND! {}", valid_words[0]);
-            found = !found;
+            break
         }
     }
 }
