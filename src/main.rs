@@ -24,10 +24,9 @@ fn main() {
         "".to_string(),
         "".to_string(),
     ];
-    let mut nullified = String::from("[]"); 
-    let mut found = false;
+    let mut nullified = String::from("[]");
 
-    loop { // TODO: Change to a loop
+    loop {
         let info = get_word_info();
         for idx in 0..info.len() {
             match info.get(idx) {
