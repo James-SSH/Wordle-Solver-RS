@@ -1,6 +1,6 @@
 use regex::Regex;
 use std::io::Write;
-use std::{collections::HashMap, fs, io, io::Read};
+use std::{collections::HashMap, fs};
 
 fn main() {
     let entropy = precompute_entropy();
@@ -87,12 +87,12 @@ fn main() {
 }
 
 fn get_word_info() -> Vec<WordleLetter> {
-    let mut current_word: String = "".to_string();
-    let mut state: String = "".to_string();
+    let mut current_word: String = String::new();
+    let mut state: String = String::new();
     while current_word.trim_end().len() != 5 {
         current_word.clear();
         print!("Current Guess: ");
-        io::stdout().flush().expect("Cannot flush STDOUT");
+        std::io::stdout().flush().expect("Cannot flush STDOUT");
         let _ = std::io::stdin().read_line(&mut current_word);
     }
     current_word.make_ascii_lowercase();
@@ -103,7 +103,7 @@ fn get_word_info() -> Vec<WordleLetter> {
     {
         state = String::from("");
         println!("Give letter state\n\tN: Grey (No match)\n\tG: Green (Correct Placement)\n\tY: Yellow (Correct letter incorrect placement)");
-        let _ = io::stdin().read_line(&mut state);
+        let _ = std::io::stdin().read_line(&mut state);
     }
     state.make_ascii_uppercase();
     let mut letter_state: Vec<WordleLetter> = Vec::with_capacity(5);
