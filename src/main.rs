@@ -106,7 +106,7 @@ fn get_word_info() -> Vec<WordleLetter> {
         let _ = io::stdin().read_line(&mut state);
     }
     state.make_ascii_uppercase();
-    let mut letter_state: Vec<WordleLetter> = Vec::new();
+    let mut letter_state: Vec<WordleLetter> = Vec::with_capacity(5);
     state = state.trim_end().to_string();
     current_word = current_word.trim_end().to_string();
     for (l, s) in current_word.chars().zip(state.chars()) {
