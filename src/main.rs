@@ -125,7 +125,7 @@ fn get_word_info() -> Vec<WordleLetter> {
 }
 
 fn precompute_entropy() -> HashMap<String, f32> {
-    let mut letter_count: HashMap<char, u32> = ('a'..'{').map(|c| (c, 0u32)).collect();
+    let mut letter_count: HashMap<char, usize> = ('a'..'{').map(|c| (c, 0usize)).collect();
     fs::File::open("./wordle.list")
         .unwrap()
         .bytes()
@@ -139,8 +139,7 @@ fn precompute_entropy() -> HashMap<String, f32> {
             }
         });
 
-    let mut total: f32 = 0f32;
-    letter_count.values().for_each(|n| total += *n as f32); // TODO: Replace with a reduce
+    let total: usize = letter_count.values().fold(0usize, |acc, v| acc + *v);
     let mut relative_frequency: HashMap<char, f32> = HashMap::new(); // TODO: Change to a with_capacity
     for (k, v) in letter_count.into_iter() {
         relative_frequency.insert(k, v as f32 / total); // TODO: Can probably be simplified
