@@ -125,8 +125,7 @@ fn get_word_info() -> Vec<WordleLetter> {
 }
 
 fn precompute_entropy() -> HashMap<String, f32> {
-    let mut letter_count: HashMap<char, u32> = HashMap::new(); // TODO: Change to with_capacity
-    letter_count.reserve(26);
+    let mut letter_count: HashMap<char, u32> = HashMap::with_capacity(26);
     for charpoint in 'a'..='z' {
         letter_count.insert(charpoint, 0);
     }
