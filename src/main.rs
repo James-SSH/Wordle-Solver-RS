@@ -1,6 +1,6 @@
 use regex::Regex;
-use std::{collections::HashMap, fs, io, io::Read};
 use std::io::Write;
+use std::{collections::HashMap, fs, io, io::Read};
 
 fn main() {
     let entropy = precompute_entropy();
@@ -81,7 +81,7 @@ fn main() {
             drop(display_clone);
         } else {
             println!("FOUND! {}", valid_words[0]);
-            break
+            break;
         }
     }
 }
@@ -125,46 +125,40 @@ fn get_word_info() -> Vec<WordleLetter> {
 }
 
 fn precompute_entropy() -> HashMap<String, f32> {
-    let mut letter_count: HashMap<char, usize> = ('a'..'{').map(|c| (c, 0usize)).collect();
-    fs::File::open("./wordle.list")
+    let words = fs::read_to_string("./wordle.list")
         .unwrap()
-        .bytes()
-        .for_each(|b| {
-            if let Ok(c) = b {
-                if c != b'\n' {
-                    if let Some(value) = letter_count.get_mut(&std::char::from_u32(c as u32).unwrap()) {
-                        *value += 1;
-                    }
-                }
+        .lines()
+        .map(String::from)
+        .collect::<Vec<String>>();
+
+    let mut letter_count: HashMap<char, usize> = ('a'..'{').map(|c| (c, 0usize)).collect();
+    words.iter().map(|s| s.chars()).for_each(|c| {
+        c.for_each(|c| {
+            if let Some(value) = letter_count.get_mut(&c) {
+                *value += 1;
             }
-        });
+        })
+    });
 
     let total: usize = letter_count.values().fold(0usize, |acc, v| acc + *v);
-    let mut relative_frequency: HashMap<char, f32> = HashMap::new(); // TODO: Change to a with_capacity
-    for (k, v) in letter_count.into_iter() {
-        relative_frequency.insert(k, v as f32 / total); // TODO: Can probably be simplified
-    }
+    let relative_frequency: HashMap<char, f32> = letter_count
+        .into_iter()
+        .map(|(c, v)| (c, v as f32 / total as f32))
+        .collect();
 
-    let words = {
-        let mut lines: String = String::from("");
-        let _ = fs::File::open("./wordle.list") // TODO: Replace with fs::read_to_string()
-            .unwrap()
-            .read_to_string(&mut lines);
-        let lines: Vec<String> = lines.lines().map(String::from).collect();
-        lines
-    };
+    words
+        .into_iter()
+        .map(|str| {
+            let ent = -str
+                .chars()
+                .collect::<std::collections::HashSet<char>>()
+                .into_iter()
+                .fold(0f32, |acc, e| acc + relative_frequency.get(&e).unwrap())
+                .log2();
 
-    let mut word_information: HashMap<String, f32> = HashMap::new(); // TODO: Change to with_capacity
-    // TODO: iterate on words
-    for word in words.into_iter() {
-        let mut entropy = 0f32;
-        word.chars()
-            .collect::<std::collections::HashSet<char>>()
-            .iter()
-            .for_each(|c| entropy += relative_frequency.get(c).unwrap());
-        word_information.insert(word, -entropy.log2());
-    }
-    word_information
+            (str, ent)
+        })
+        .collect()
 }
 
 struct WordleLetter {
