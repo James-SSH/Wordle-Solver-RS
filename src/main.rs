@@ -24,7 +24,7 @@ fn main() {
         "".to_string(),
         "".to_string(),
     ];
-    let mut nullified = "[]".to_string(); // TODO: Change this to a String::from() 
+    let mut nullified = String::from("[]"); 
     let mut found = false;
 
     while !found { // TODO: Change to a loop
