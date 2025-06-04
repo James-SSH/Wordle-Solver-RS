@@ -55,20 +55,17 @@ fn main() {
         }
         let correct_regex = Regex::new(&correct.join("")).unwrap();
         let nullified_regex = Regex::new(&nullified).unwrap();
-        valid_words = valid_words
-            .into_iter()
-            .filter(|e| {
+        valid_words.retain(|e| {
                 correct_regex.find(e).is_some()
                     && nullified_regex.find(e).is_none()
                     && e.chars().enumerate().all(|(i, val)| {
-                        if incorrect[i] != "" {
+                        if !incorrect[i].is_empty() {
                             return !incorrect[i].chars().any(|c| c == val);
                         }
                         true
                     })
                     && incorrect.join("").as_str().chars().all(|c| e.contains(c))
-            })
-            .collect();
+            });
         if valid_words.len() >= 2 {
             let mut display_clone = valid_words.clone();
             display_clone
@@ -80,7 +77,7 @@ fn main() {
             }
             drop(display_clone);
         } else {
-            if let Some(word) = valid_words.get(0) {
+            if let Some(word) = valid_words.first() {
                 println!("FOUND! {word}")
             } else {
                 println!("Word list exhausted")
