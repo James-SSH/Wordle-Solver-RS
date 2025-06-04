@@ -80,7 +80,11 @@ fn main() {
             }
             drop(display_clone);
         } else {
-            println!("FOUND! {}", valid_words[0]);
+            if let Some(word) = valid_words.get(0) {
+                println!("FOUND! {word}")
+            } else {
+                println!("Word list exhausted")
+            }
             break;
         }
     }
