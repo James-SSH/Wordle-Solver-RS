@@ -1,9 +1,9 @@
-use regex::Regex;
 use std::io::Write;
 use std::{collections::HashMap, fs};
 
 fn main() {
     let entropy = precompute_entropy();
+    let word_freq: HashMap<String, f32> = get_word_frequency_list();
     let mut valid_words: Vec<String> = fs::read_to_string("wordle.list")
         .unwrap()
         .lines()
@@ -17,16 +17,10 @@ fn main() {
         "\\w".to_string(),
         "\\w".to_string(),
     ];
-    let mut incorrect = [
-        "".to_string(),
-        "".to_string(),
-        "".to_string(),
-        "".to_string(),
-        "".to_string(),
-    ];
+    let mut incorrect = [const { String::new() }; 5];
     let mut nullified = String::from("[]");
 
-    loop {
+    for it in 0..5 {
         let info = get_word_info();
         for idx in 0..info.len() {
             match info.get(idx) {
@@ -68,12 +62,19 @@ fn main() {
         });
         if valid_words.len() >= 2 {
             let mut display_clone = valid_words.clone();
-            display_clone
-                .sort_unstable_by(|a, b| entropy.get(a).partial_cmp(&entropy.get(b)).unwrap());
+            display_clone.sort_unstable_by(|a, b| {
+                ((entropy.get(a).unwrap() / ((it + 1) as f32 * 0.75)) * (it as f32 * 0.75 * word_freq.get(a).unwrap_or(&0f32))).total_cmp(
+                &((entropy.get(b).unwrap() / ((it + 1) as f32 * 0.75))  * (it as f32 * 0.75 * word_freq.get(b).unwrap_or(&0f32))),
+                )
+            });
 
             println!("Possible Words:");
             for (idx, word) in display_clone.iter().take(10).enumerate() {
-                println!("{idx}. {word}")
+                println!(
+                    "{}. {word}, ({:.2})",
+                    idx + 1,
+                    &entropy.get(word).unwrap_or(&0.00f32)
+                )
             }
             drop(display_clone);
         } else {
@@ -85,6 +86,15 @@ fn main() {
             break;
         }
     }
+}
+
+fn get_word_frequency_list() -> HashMap<String, f32> {
+    let file = fs::read_to_string("./output.list").unwrap();
+
+    file.lines()
+        .map(|str| str.split_once(' ').unwrap())
+        .map(|(word, freq)| (word.to_string(), freq.parse().unwrap()))
+        .collect()
 }
 
 fn get_word_info() -> Vec<WordleLetter> {
@@ -133,8 +143,8 @@ fn precompute_entropy() -> HashMap<String, f32> {
         .collect::<Vec<String>>();
 
     let mut letter_count: HashMap<char, usize> = ('a'..'{').map(|c| (c, 0usize)).collect();
-    words.iter().map(|s| s.chars()).for_each(|c| {
-        c.for_each(|c| {
+    words.iter().for_each(|s| {
+        s.chars().for_each(|c| {
             if let Some(value) = letter_count.get_mut(&c) {
                 *value += 1;
             }
@@ -152,8 +162,6 @@ fn precompute_entropy() -> HashMap<String, f32> {
         .map(|str| {
             let ent = -str
                 .chars()
-                .collect::<std::collections::HashSet<char>>()
-                .into_iter()
                 .fold(0f32, |acc, e| acc + relative_frequency.get(&e).unwrap())
                 .log2();
 
