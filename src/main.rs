@@ -1,64 +1,100 @@
 use std::io::Write;
 use std::{collections::HashMap, fs};
+use std::collections::HashSet;
+use tracing::Level;
 
 fn main() {
+    #[cfg(debug_assertions)]
+    // let trace = tracing::span!(Level::DEBUG, "MAIN");
+    // #[cfg(not(debug_assertions))]
+    // let trace = tracing::span!(Level::INFO, "MAIN");
+    // let _guard = trace.enter();
+    // tracing::event!(Level::DEBUG, "Entropy Computation BEGIN");
     let entropy = precompute_entropy();
+    // tracing::event!(Level::DEBUG, "Entropy Computation END");
+    // drop(_guard);
     let word_freq: HashMap<String, f32> = get_word_frequency_list();
-    let mut valid_words: Vec<String> = fs::read_to_string("wordle.list")
+    let mut valid_words: Vec<String> = fs::read_to_string("./wordle.list")
         .unwrap()
         .lines()
         .map(String::from)
         .collect();
     //MainWindow::new().unwrap().run().unwrap();
-    let mut correct = [
-        "\\w".to_string(),
-        "\\w".to_string(),
-        "\\w".to_string(),
-        "\\w".to_string(),
-        "\\w".to_string(),
-    ];
-    let mut incorrect = [const { String::new() }; 5];
-    let mut nullified = String::from("[]");
+    let mut slots: [Option<WordleSlot>; 5] =  [const { None }; 5];
 
     for it in 0..5 {
         let info = get_word_info();
-        for idx in 0..info.len() {
-            match info.get(idx) {
-                None => panic!("Wot"),
-                Some(wl) => match wl.state {
-                    LetterState::CorrectPlace => {
-                        let brw = &mut correct[idx];
-                        let mut buf: [u8; 4] = [0; 4];
-                        *brw = wl.c.encode_utf8(&mut buf).to_string();
-                    }
-                    LetterState::Nullified => {
-                        let brw = &mut nullified;
-                        if incorrect.join("").contains(wl.c)
-                            || correct.iter().any(|e| e == wl.c.to_string().as_str())
-                        {
-                            continue;
+        {
+            let slot_ptr = &mut slots;
+            for idx in 0..info.len() {
+                let slot = slot_ptr.get_mut(idx).unwrap();
+                match info.get(idx) {
+                    None => panic!("Wot"),
+                    Some(wl) => match wl.state {
+                        LetterState::CorrectPlace => {
+                            *slot = Some(WordleSlot::Allowed(wl.c))
                         }
-                        brw.insert(1, wl.c);
-                    }
-                    LetterState::IncorrectPlace => {
-                        let brw = &mut incorrect[idx];
-                        brw.insert(0, wl.c);
-                    }
-                },
+                        LetterState::Nullified => {
+                            for sl in slot_ptr.iter_mut() {
+                                match sl {
+                                    None => {
+                                        *sl = Some(WordleSlot::NotAllowed(vec![wl.c]))
+                                    }
+                                    Some(ws) => {
+                                        if let WordleSlot::NotAllowed(vec) = ws {
+                                            vec.push(wl.c)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        LetterState::IncorrectPlace => {
+                            match slot {
+                                None => {
+                                    *slot = Some(WordleSlot::NotAllowed(vec![wl.c]))
+                                }
+                                Some(sl) => {
+                                    match sl {
+                                        WordleSlot::Allowed(_) => {
+                                            eprintln!("[WARN]: Incorrect place put in already allowed slot, ignoring.")
+                                        }
+                                        WordleSlot::NotAllowed(vec) => {
+                                            vec.push(wl.c)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                }
             }
         }
-        let correct_regex = Regex::new(&correct.join("")).unwrap();
-        let nullified_regex = Regex::new(&nullified).unwrap();
+
         valid_words.retain(|e| {
-            correct_regex.find(e).is_some()
-                && nullified_regex.find(e).is_none()
-                && e.chars().enumerate().all(|(i, val)| {
-                    if !incorrect[i].is_empty() {
-                        return !incorrect[i].chars().any(|c| c == val);
+            if e.len() != 5 {
+                return false
+            }
+            
+            for (w, s) in e.chars().zip(slots.iter()) {
+                if let Some(ws) = s {
+                    match ws {
+                        WordleSlot::Allowed(c) => {
+                            if w != *c {
+                                return false
+                            }
+                        }
+                        WordleSlot::NotAllowed(vec) => {
+                            if vec.contains(&w) {
+                                return false
+                            }
+                        }
                     }
-                    true
-                })
-                && incorrect.join("").as_str().chars().all(|c| e.contains(c))
+                } else {
+                    panic!("Wordle slot is None")
+                }
+            }
+            
+            true
         });
         if valid_words.len() >= 2 {
             let mut display_clone = valid_words.clone();
@@ -86,6 +122,11 @@ fn main() {
             break;
         }
     }
+}
+
+enum WordleSlot {
+    Allowed(char),
+    NotAllowed(Vec<char>)
 }
 
 fn get_word_frequency_list() -> HashMap<String, f32> {
@@ -136,6 +177,7 @@ fn get_word_info() -> Vec<WordleLetter> {
 }
 
 fn precompute_entropy() -> HashMap<String, f32> {
+    // let _guard = tracing::span!(Level::DEBUG, "Entropy Computation");
     let words = fs::read_to_string("./wordle.list")
         .unwrap()
         .lines()
@@ -162,6 +204,8 @@ fn precompute_entropy() -> HashMap<String, f32> {
         .map(|str| {
             let ent = -str
                 .chars()
+                .collect::<HashSet<char>>()
+                .into_iter()
                 .fold(0f32, |acc, e| acc + relative_frequency.get(&e).unwrap())
                 .log2();
 
