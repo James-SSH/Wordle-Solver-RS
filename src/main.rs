@@ -1,6 +1,5 @@
 use dialoguer::Input;
 use std::collections::HashSet;
-use std::process::exit;
 use std::{collections::HashMap, fs, io, path::Path, sync::LazyLock};
 
 static LETTER_MAP: LazyLock<HashMap<(char, usize), usize>> = LazyLock::new(|| {
@@ -14,13 +13,6 @@ static LETTER_MAP: LazyLock<HashMap<(char, usize), usize>> = LazyLock::new(|| {
 fn main() {
     let mut previous_guesses: Vec<WordleWord> = Vec::with_capacity(5);
     let legal_words = load_wordlist(Path::new("./wordle.list")).unwrap();
-    let top_file = fs::read_to_string("./wiki-100k.txt").expect("File should exist");
-
-    let top_words: HashSet<String> = top_file
-        .lines()
-        .filter(|s| s.is_ascii())
-        .map(|str| str.to_lowercase())
-        .collect::<HashSet<String>>();
 
     for _ in 0..5 {
         let current_guess = loop {
@@ -51,26 +43,11 @@ fn main() {
                 max_entropy = v;
             }
         });
-        if max_entropy <= 1.5 {
-            let words: Vec<(usize, &String)> =
-                rank_by_likeliest(&previous_guesses, &top_words).collect();
-            if 1 == words.len() {
-                println!("Found word: {w}", w = words.first().unwrap().1);
-                return;
-            } else if words.is_empty() {
-                eprintln!("Exhausted wordlist");
-                exit(1)
-            }
 
-            for (idx, word) in words.into_iter() {
-                println!("{i}. {w}", i = idx + 1, w = word)
-            }
-        } else {
-            possible_words
-                .sort_unstable_by(|a, b| entropy.get(a).partial_cmp(&entropy.get(b)).unwrap());
-            for (idx, word) in possible_words.iter().enumerate().take(10) {
-                println!("{idx}. {word}", idx = idx + 1);
-            }
+        possible_words
+            .sort_unstable_by(|a, b| entropy.get(b).partial_cmp(&entropy.get(a)).unwrap());
+        for (idx, word) in possible_words.iter().enumerate().take(10) {
+            println!("{idx}. {word} ({})", entropy.get(*word).unwrap_or(&0.), idx = idx + 1, );
         }
     }
 }
